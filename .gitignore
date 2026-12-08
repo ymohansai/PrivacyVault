@@ -4,6 +4,7 @@
 .env.*
 !.env.example
 *.pem
+!backend/certs/isrgrootx1.pem
 *.key
 
 # Python
