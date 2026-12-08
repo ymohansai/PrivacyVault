@@ -43,6 +43,7 @@ def create_app(config_name: str | None = None, overrides: dict | None = None) ->
         app,
         force_https=app.config["FORCE_HTTPS"],
         session_cookie_secure=app.config["SESSION_COOKIE_SECURE"],
+        session_cookie_samesite=app.config["SESSION_COOKIE_SAMESITE"],
         content_security_policy={"default-src": "'none'", "frame-ancestors": "'none'"},
         frame_options="DENY",
         referrer_policy="no-referrer",
