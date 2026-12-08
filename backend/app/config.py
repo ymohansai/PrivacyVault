@@ -23,7 +23,7 @@ class BaseConfig:
     SESSION_LIFETIME = timedelta(hours=24)
     SESSION_COOKIE_NAME = "pv_session"
     SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SAMESITE = "None"
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)
     SESSION_CLEANUP_PROBABILITY = 0.01  # chance per request of purging expired rows
 
