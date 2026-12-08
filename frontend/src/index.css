@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink: #0e1630;
+  --color-ink-700: #1b2547;
+  --color-ink-600: #2a3560;
+  --color-brand: #3d4fe0;
+  --color-brand-700: #2e3cc0;
+  --color-brand-100: #dfe3fc;
+  --color-brand-50: #eef0fe;
+  --color-paper: #f6f7fb;
+  --color-line: #e3e6f0;
+  --color-muted: #55607c;
+  --color-mint: #0b8a65;
+  --color-mint-50: #e4f5ee;
+  --color-rose: #c93751;
+  --color-rose-50: #fcebee;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+  section[id] { scroll-margin-top: 5rem; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-paper: #101725;
+  --color-line: #30394e;
+  --color-muted: #a7b0c5;
+  --color-brand-50: #222b55;
+  --color-brand-100: #303b70;
+  --color-brand-700: #b6beff;
+  --color-mint: #63d5ac;
+  --color-mint-50: #153c34;
+  --color-rose: #f28ba0;
+  --color-rose-50: #482632;
+}
+
+html.dark body { background: var(--color-paper); color: #e8ecf5; }
+html.dark .bg-white { background-color: #1a2234; }
+html.dark .text-ink { color: #e8ecf5; }
+html.dark .text-brand { color: #b6beff; }
+
+@layer utilities {
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+@keyframes settle { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.hero-settle { animation: settle 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.hero-settle-2 { animation-delay: 0.12s; }

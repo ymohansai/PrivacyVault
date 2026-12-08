@@ -1,0 +1,37 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Private files and generated data
+private_storage/
+uploads/
+instance/
+*.sqlite
+*.db
+audit_anchors.jsonl
+
+# Logs and operating system
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

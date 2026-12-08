@@ -1,0 +1,53 @@
+# Local development stack. Credentials are for local use only.
+#   docker compose up -d mysql            -> just the database (run Flask/Vite on your machine)
+#   docker compose --profile app up --build  -> database + backend + hourly expired-file purge
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_pw
+      MYSQL_DATABASE: privacyvault
+      MYSQL_USER: privacyvault
+      MYSQL_PASSWORD: privacyvault_dev_pw
+    ports: ["3306:3306"]
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_dev_pw"]
+      interval: 5s
+      retries: 20
+  mysql_test_init:
+    image: mysql:8.0
+    profiles: ["tools"]
+    depends_on: { mysql: { condition: service_healthy } }
+    entrypoint: ["mysql", "-hmysql", "-uroot", "-proot_dev_pw", "-e", "CREATE DATABASE IF NOT EXISTS privacyvault_test CHARACTER SET utf8mb4; GRANT ALL ON privacyvault_test.* TO 'privacyvault'@'%';"]
+  backend:
+    build: ./backend
+    profiles: ["app"]
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      FLASK_ENV: development
+      SECRET_KEY: dev-only-secret-key-0123456789abcdef0123456789abcdef
+      AUDIT_HMAC_SECRET: dev-only-audit-hmac-secret-0123456789abcdef0123456789abcdef
+      DATABASE_URL: mysql+pymysql://privacyvault:privacyvault_dev_pw@mysql:3306/privacyvault?charset=utf8mb4
+      FRONTEND_ORIGINS: http://localhost:5173
+      LOCAL_STORAGE_PATH: /data/private_storage
+      AUDIT_ANCHOR_PATH: /data/audit_anchors.jsonl
+    volumes: [app_data:/data]
+    ports: ["5000:8000"]
+  document_purger:
+    build: ./backend
+    profiles: ["app"]
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      FLASK_ENV: development
+      SECRET_KEY: dev-only-secret-key-0123456789abcdef0123456789abcdef
+      AUDIT_HMAC_SECRET: dev-only-audit-hmac-secret-0123456789abcdef0123456789abcdef
+      DATABASE_URL: mysql+pymysql://privacyvault:privacyvault_dev_pw@mysql:3306/privacyvault?charset=utf8mb4
+      LOCAL_STORAGE_PATH: /data/private_storage
+      AUDIT_ANCHOR_PATH: /data/audit_anchors.jsonl
+    volumes: [app_data:/data]
+    command: ["sh", "-c", "while true; do flask purge-expired-documents; sleep 3600; done"]
+volumes:
+  mysql_data:
+  app_data:

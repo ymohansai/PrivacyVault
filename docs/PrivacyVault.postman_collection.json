@@ -1,0 +1,34 @@
+{
+  "info": { "name": "PrivacyVault direct-API security checks", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "description": "Run as TWO users (use two Postman environments / cookie jars): the OWNER uploads and shares; the RECIPIENT runs the 'attack' requests. Every attack request must return 403. Cookies are handled by Postman; the collection pre-request script fetches the CSRF token." },
+  "variable": [{ "key": "base_url", "value": "http://127.0.0.1:5000/api/v1" }, { "key": "document_id", "value": "" },
+               { "key": "version_id", "value": "" }, { "key": "recipient_id", "value": "" }, { "key": "csrf", "value": "" }],
+  "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+    "if (pm.request.method !== 'GET') {",
+    "  pm.sendRequest({ url: pm.variables.get('base_url') + '/auth/csrf', method: 'GET' }, (err, res) => {",
+    "    if (!err) pm.request.headers.upsert({ key: 'X-CSRFToken', value: res.json().data.csrf_token });",
+    "  });",
+    "}" ] } }],
+  "item": [
+    { "name": "1. Sign in", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/auth/login", "body": { "mode": "raw", "raw": "{\"email\":\"user@example.com\",\"password\":\"<password>\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('signed in', () => pm.response.to.have.status(200));"] } }] },
+    { "name": "ATTACK replace (expect 403)", "request": { "method": "PUT", "url": "{{base_url}}/documents/{{document_id}}",
+        "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": [] }] } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('recipient cannot replace', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "ATTACK rename (expect 403)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/documents/{{document_id}}/metadata", "body": { "mode": "raw", "raw": "{\"title\":\"pwned\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('recipient cannot rename', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "ATTACK delete (expect 403)", "request": { "method": "DELETE", "url": "{{base_url}}/documents/{{document_id}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('recipient cannot delete', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "ATTACK restore version (expect 403)", "request": { "method": "POST", "url": "{{base_url}}/documents/{{document_id}}/versions/{{version_id}}/restore" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('recipient cannot restore', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "ATTACK change permission (expect 403)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/documents/{{document_id}}/permissions/{{recipient_id}}", "body": { "mode": "raw", "raw": "{\"permission\":\"DOWNLOAD\"}" } },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('recipient cannot change permissions', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "ATTACK download with VIEW permission (expect 403)", "request": { "method": "GET", "url": "{{base_url}}/documents/{{document_id}}/download" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('VIEW cannot download', () => pm.response.to.have.status(403));"] } }] },
+    { "name": "ATTACK read audit log (expect 403)", "request": { "method": "GET", "url": "{{base_url}}/audit/documents/{{document_id}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('recipient cannot read audit log', () => pm.response.to.have.status(403));"] } }] }
+  ]
+}
