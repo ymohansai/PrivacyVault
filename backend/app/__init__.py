@@ -65,6 +65,25 @@ def create_app(config_name: str | None = None, overrides: dict | None = None) ->
 
 
 def _register_hooks(app):
+    @app.before_request
+    def _check_api_origin():
+        if (
+            request.path.startswith("/api/")
+            and request.method not in {"GET", "HEAD", "OPTIONS"}
+        ):
+            origin = request.headers.get("Origin", "").rstrip("/")
+            allowed_origins = {
+                item.rstrip("/")
+                for item in app.config["FRONTEND_ORIGINS"]
+            }
+
+            if not origin or origin not in allowed_origins:
+                raise ApiError(
+                    403,
+                    "ORIGIN_FORBIDDEN",
+                    "Request origin is not allowed."
+                )
+
     @app.after_request
     def _api_headers(response):
         if request.path.startswith("/api/"):

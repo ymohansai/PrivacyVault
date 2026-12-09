@@ -28,8 +28,10 @@ class BaseConfig:
     SESSION_CLEANUP_PROBABILITY = 0.01  # chance per request of purging expired rows
 
     # --- CSRF (Flask-WTF). Token lives as long as the session. ---
+    # --- CSRF (Flask-WTF) ---
     WTF_CSRF_TIME_LIMIT = None
     WTF_CSRF_HEADERS = ["X-CSRFToken"]
+    WTF_CSRF_SSL_STRICT = False
 
     # --- CORS / proxy / transport ---
     FRONTEND_ORIGINS = [o.strip() for o in os.environ.get("FRONTEND_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
