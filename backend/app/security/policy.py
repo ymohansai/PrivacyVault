@@ -37,25 +37,37 @@ def active_permission(doc: Document, user: User, *, lock: bool = False) -> Docum
 
 
 def lock_permission_row(perm_id: int, *, shared: bool = False, exclusive: bool = False):
-    """Lock ONE permission row by primary key. Readers take a shared lock, revocation an exclusive one.
-    Locking by primary key (never by secondary index) keeps lock order identical and avoids index deadlocks.
-    Returns None if the grant was revoked meanwhile."""
-    q = select(DocumentPermission).where(DocumentPermission.id == perm_id, DocumentPermission.is_active.is_(True))
-    q = q.with_for_update() if exclusive else q.with_for_update(read=True)
-    return db.session.execute(q.execution_options(populate_existing=True)).scalar_one_or_none()
+    """Lock one permission row using an exclusive lock.
+
+    TiDB does not support shared row locks. All lock-taking operations
+    therefore use FOR UPDATE.
+    """
+    q = select(DocumentPermission).where(
+        DocumentPermission.id == perm_id,
+        DocumentPermission.is_active.is_(True),
+    )
+    q = q.with_for_update()
+
+    return db.session.execute(
+        q.execution_options(populate_existing=True)
+    ).scalar_one_or_none()
 
 
 def access_level(doc: Document, user: User, *, lock: bool = False) -> str | None:
     if doc.owner_id == user.id:
         return OWNER
-    if lock:
-        # LOCK ORDER (everywhere): document row -> permission row -> audit chain row.
-        # Revocation holds the document row exclusively, so a reader taking the document row first (shared)
-        # simply waits for the revocation to commit instead of deadlocking on the permission row.
-        db.session.execute(select(Document.id).where(Document.id == doc.id).with_for_update(read=True))
-    perm = active_permission(doc, user, lock=lock)  # fresh DB read on every call: no caching
-    return perm.permission_type if perm else None
 
+    if lock:
+        # TiDB supports exclusive FOR UPDATE locks.
+        # Lock order: document -> permission -> audit chain.
+        db.session.execute(
+            select(Document.id)
+            .where(Document.id == doc.id)
+            .with_for_update()
+        )
+
+    perm = active_permission(doc, user, lock=lock)
+    return perm.permission_type if perm else None
 
 def authorize(user: User, document_uuid: str, minimum: str, denied_action: str, *,
               lock_document: bool = False, lock_permission: bool = False,
